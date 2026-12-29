@@ -1,0 +1,9 @@
+{
+  "name": "f35-strike",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "dev": "node build.mjs --serve", "build": "node build.mjs" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
