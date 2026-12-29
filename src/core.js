@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { WORLD } from './layout.js';
 
+/** Phone or tablet. A laptop with a touch screen keeps mouse and keyboard until the screen is actually touched. */
+export const TOUCH = /[?&]touch/.test(location.search) || (navigator.maxTouchPoints > 0 && (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)));
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -153,7 +155,7 @@ export const stdOwn = (p, o = {}) => patch(new THREE.MeshStandardMaterial(p), { 
 
 /** Texture from a 2D canvas painter. */
 export function canvasTex(w, h, draw, srgb = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const k = TOUCH && Math.max(w, h) >= 1024 ? .5 : 1, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * k; c.height = h * k; g.scale(k, k); draw(g, w, h); // half-size on phones to save memory
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 /** Tangent-space normal map computed from a painted height map. */

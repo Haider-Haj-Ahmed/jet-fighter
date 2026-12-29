@@ -1,6 +1,6 @@
 // Renderer, sun, sky, terrain and ocean: everything that exists before gameplay.
 import * as THREE from 'three';
-import { U, V3, canvasTex, clamp } from './core.js';
+import { U, V3, canvasTex, clamp, TOUCH } from './core.js';
 import { generate, makeMaterials, groundH } from './gen.js';
 import { Terrain } from './terrain.js';
 import { Sky, sunTransmittance } from './sky.js';
@@ -35,7 +35,7 @@ export class Engine {
     this.post = new Post(r, this.lib); this.hideInReflection = [this.water.mesh];
   }
   setQuality(name, w = innerWidth, h = innerHeight, scaleMul = 1) {
-    const q = this.q = { ...QUALITY[name] }; this.qName = name; this.mul = scaleMul; const px = Math.min(devicePixelRatio || 1, 1.5), s = q.scale * scaleMul; this.r.setSize(Math.round(w * px * s), Math.round(h * px * s), false);
+    const q = this.q = { ...QUALITY[name] }; this.qName = name; this.mul = scaleMul; const px = Math.min(devicePixelRatio || 1, TOUCH ? 2.2 : 1.5), s = q.scale * scaleMul; this.r.setSize(Math.round(w * px * s), Math.round(h * px * s), false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.post.setup(w * px * s, h * px * s, q);
     this.sun.forEach((l, i) => { const n = i ? q.sh1 : q.sh0; if (l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } });
     this.terrain.r0.value = q.lod; this.terrain.low.value = name === 'low' || name === 'medium' ? 1 : 0; this.water.enabled = q.refl > 0; if (q.refl) this.water.rt.setSize(Math.round(w * px * s * q.refl), Math.round(h * px * s * q.refl));

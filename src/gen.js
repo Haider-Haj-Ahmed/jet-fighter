@@ -37,18 +37,19 @@ float height(vec2 w){float h=rawHeight(w);for(int i=0;i<NP;i++){float m=padMask(
 export function generate(r) {
   const padU = { uPads: { value: PADS.map(p => new THREE.Vector4(p[0], p[1], p[2], p[3])) }, uPadR: { value: PADS.map(p => p[4]) }, uPadH: { value: PADS.map(() => 0) } };
   // 1. What height is each pad naturally at?
-  const fl = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+  // Heights travel as 24-bit numbers in ordinary colour, because many phones cannot render to or read back float textures.
+  const fl = { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, PACK = 'vec4 packH(float h){float v=clamp((h+200.)/4400.,0.,.999999);vec3 e=fract(v*vec3(1.,255.,65025.));e.xy-=e.yz/255.;return vec4(e,1.);}', un = (b, i) => (b[i] + b[i + 1] / 255 + b[i + 2] / 65025) / 255 * 4400 - 200;
   const probe = rt(PADS.length, 1, fl);
-  new Pass(HEIGHT + 'void main(){int i=int(gl_FragCoord.x);gl_FragColor=vec4(rawHeight(uPads[i].xy),0,0,1);}', padU).render(r, probe);
-  const pb = new Float32Array(PADS.length * 4); r.readRenderTargetPixels(probe, 0, 0, PADS.length, 1, pb); probe.dispose();
-  padU.uPadH.value = PADS.map((p, i) => clamp(pb[i * 4], 16, 420));
+  new Pass(HEIGHT + PACK + 'void main(){int i=int(gl_FragCoord.x);gl_FragColor=packH(rawHeight(uPads[i].xy));}', padU).render(r, probe);
+  const pb = new Uint8Array(PADS.length * 4); r.readRenderTargetPixels(probe, 0, 0, PADS.length, 1, pb); probe.dispose();
+  padU.uPadH.value = PADS.map((p, i) => clamp(un(pb, i * 4), 16, 420));
   hmap.padH = padU.uPadH.value;
 
   // 2. Height field, read back for physics.
   const big = rt(HN, HN, fl);
-  new Pass(HEIGHT + `void main(){gl_FragColor=vec4(height((vUv-.5)*${WORLD}.),0,0,1);}`, padU).render(r, big);
-  const data = new Float32Array(HN * HN), strip = new Float32Array(HN * 256 * 4);
-  for (let y = 0; y < HN; y += 256) { r.readRenderTargetPixels(big, 0, y, HN, 256, strip); for (let i = 0; i < HN * 256; i++) data[y * HN + i] = strip[i * 4]; }
+  new Pass(HEIGHT + PACK + `void main(){gl_FragColor=packH(height((vUv-.5)*${WORLD}.));}`, padU).render(r, big);
+  const data = new Float32Array(HN * HN), strip = new Uint8Array(HN * 256 * 4);
+  for (let y = 0; y < HN; y += 256) { r.readRenderTargetPixels(big, 0, y, HN, 256, strip); for (let i = 0; i < HN * 256; i++) data[y * HN + i] = un(strip, i * 4); }
   big.dispose(); hmap.data = data;
   const ht = new THREE.DataTexture(data, HN, HN, THREE.RedFormat, THREE.FloatType); ht.minFilter = ht.magFilter = THREE.NearestFilter; ht.needsUpdate = true;
   U.uHeight.value = ht;
@@ -70,10 +71,10 @@ export function generate(r) {
    float best=1e9,sd=200.;for(int i=0;i<${segs.length};i++){vec4 s=uSeg[i];vec2 a=w-s.xy,b=s.zw-s.xy;float t=clamp(dot(a,b)/dot(b,b),0.,1.);vec2 q=a-b*t;float d=length(q);if(d<best){best=d;sd=d*(b.x*a.y-b.y*a.x>0.?1.:-1.);}}
    f*=smoothstep(22.,60.,best);for(int i=0;i<NP;i++)f*=1.-padMask(i,w,160.);
    gl_FragColor=vec4(f,arid,clamp(sd,-200.,200.),fbm(p*.9+70.,4));}`, { ...padU, uHeight: U.uHeight, uNrm: { value: nrm.texture }, uSeg: { value: segs } }).render(r, bio);
-  const BN = HN / 2, hb = new Uint16Array(BN * BN * 4); r.readRenderTargetPixels(bio, 0, 0, BN, BN, hb);
-  const fo = new Float32Array(BN * BN); for (let i = 0; i < fo.length; i++) fo[i] = THREE.DataUtils.fromHalfFloat(hb[i * 4]);
+  const BN = HN / 2, hb = new Uint8Array(BN * BN * 4), rb = rt(BN, BN, fl); new Pass('uniform sampler2D uB;void main(){gl_FragColor=vec4(texture(uB,vUv).rg,0.,1.);}', { uB: { value: bio.texture } }).render(r, rb); r.readRenderTargetPixels(rb, 0, 0, BN, BN, hb); rb.dispose();
+  const fo = new Float32Array(BN * BN); for (let i = 0; i < fo.length; i++) fo[i] = hb[i * 4] / 255;
   hmap.bio = fo;
-  hmap.arid = new Float32Array(BN * BN); for (let i = 0; i < fo.length; i++) hmap.arid[i] = THREE.DataUtils.fromHalfFloat(hb[i * 4 + 1]);
+  hmap.arid = new Float32Array(BN * BN); for (let i = 0; i < fo.length; i++) hmap.arid[i] = hb[i * 4 + 1] / 255;
 
   // 5. Mountain shadow map, re-baked when the sun moves.
   const sh = rt(1024, 1024);
