@@ -9,8 +9,9 @@ A browser flight-combat game for computers and phones. Everything (world, aircra
 ## Controls
 
 - **Computer:** mouse or keyboard. The menu lists every key. A gamepad also works.
-- **Phone, stick and buttons:** the left thumb steers with an on-screen stick, the right thumb fires.
-- **Phone, tilt and buttons:** lean the phone left or right to turn, back to climb, forward to dive. **CENTRE** makes the current angle level. Motion sensors need an https address, which Vercel provides.
+- **Phone, stick and buttons:** the left thumb steers with an on-screen stick, the right thumb fires. The jet cruises by itself: hold the up arrows for boost, the down arrows to slow down.
+- **Both phone modes:** tap an enemy to target it. FIRE uses whichever weapon is selected. Gear and wheel brakes are automatic. FLARE and CAM appear only when they are useful.
+- **Phone, tilt and buttons:** lean the phone left or right to turn, back to climb, forward to dive. The slider is the throttle, and the crosshair button makes the current angle level. Motion sensors need an https address, which Vercel provides.
 
 | File | Contents |
 |---|---|

@@ -21,7 +21,7 @@ export class Flight {
     const f = this.dir(Z).negate(), u = this.dir(Y), r = this.dir(X);
     const lv = v.clone().applyQuaternion(q.clone().invert()), sp = Math.max(1, -lv.z), aoa = V > 5 ? Math.atan2(-lv.y, sp) : 0, beta = V > 5 ? Math.atan2(lv.x, sp) : 0; this.aoa = aoa;
     const flaps = this.gear ? 1 : 0; let CL = .08 + flaps * .30 + 4.3 * aoa; const st = .56; if (Math.abs(aoa) > st) CL *= Math.max(.35, 1 - (Math.abs(aoa) - st) * 2.2); CL = clamp(CL, -1.3, 2.05); this.stall = (Math.abs(aoa) > .5 && V < 110) || (V < 62 && !this.ground);
-    const wave = .030 * smooth(.88, 1.12, this.mach) * (1 - .35 * smooth(1.2, 1.8, this.mach)); const CD = .0165 + wave + .105 * CL * CL + (this.gear ? .028 : 0) + (this.brake ? .075 : 0) + Math.abs(beta) * .2;
+    const wave = .030 * smooth(.88, 1.12, this.mach) * (1 - .35 * smooth(1.2, 1.8, this.mach)); const CD = .0165 + wave + .105 * CL * CL + (this.gear ? .028 : 0) + (this.brake ? (c.hard ? .24 : .075) : 0) + Math.abs(beta) * .2;
     const th = Math.pow(rho / 1.225, .72) * (ab ? 191000 : 125000 * Math.pow(this.engine / .93, 1.25)) * (1 + .18 * Math.min(1.5, this.mach)) * (this.fuel > 0 ? 1 : 0);
     const F = f.clone().multiplyScalar(th); if (V > 1) { const vd = v.clone().divideScalar(V), ld = V3().crossVectors(r, vd).negate().normalize(); if (ld.dot(u) < 0) ld.negate(); F.addScaledVector(ld, CL * qd * S).addScaledVector(vd, -CD * qd * S).addScaledVector(r, -beta * qd * S * 1.1); }
     this.fuel = Math.max(0, this.fuel - dt * (ab ? .00105 : .00006 + this.engine * .00028)); const acc = F.divideScalar(MASS); this.g = damp(this.g, acc.dot(u) / G, 8, dt); acc.y -= G;
